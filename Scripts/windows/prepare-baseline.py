@@ -24,6 +24,12 @@ REPOSITORY = "jason840709/RcloneBrowserNext"
 # Public release receipts pinned by asset ID, byte count and SHA-256. GitHub's
 # release metadata is checked again before downloading and executing an asset.
 BASELINES = {
+    "0.12.2": {
+        "releaseID": 461039361,
+        "assetID": 801962888,
+        "bytes": 13342992,
+        "sha256": "9da05a6751c0447f5167347c3c0bbe9aa1441f1742569e6c9d29bfb82f4f46d5",
+    },
     "0.11.0": {
         "releaseID": 445662659,
         "assetID": 749086419,

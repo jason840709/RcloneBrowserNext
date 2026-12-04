@@ -88,6 +88,267 @@ fn smb_arguments_for(
     };
     apply_flags(args, flags)
 }
+/// Characters an SMB server cannot store, paired with the private-use stand-ins that
+/// macOS writes when it mounts the same share. Using the same table keeps names written
+/// through a direct SMB connection identical to names written through a Finder mount.
+const SMB_NAME_MAP: [(char, char); 8] = [
+    ('"', '\u{f020}'),
+    ('*', '\u{f021}'),
+    (':', '\u{f022}'),
+    ('<', '\u{f023}'),
+    ('>', '\u{f024}'),
+    ('?', '\u{f025}'),
+    ('\\', '\u{f026}'),
+    ('|', '\u{f027}'),
+];
+const SMB_TRAILING_SPACE: char = '\u{f028}';
+const SMB_TRAILING_PERIOD: char = '\u{f029}';
+pub const NAME_TRANSFORM: &str = "--name-transform";
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SmbNames {
+    /// The destination is a direct SMB connection: store stand-ins there.
+    ToServer,
+    /// The source is a direct SMB connection and the destination is a local folder:
+    /// restore the original characters.
+    FromServer,
+}
+fn target_is_smb(target: &str, types: &BTreeMap<String, String>) -> bool {
+    !target.starts_with('/')
+        && target
+            .split_once(':')
+            .is_some_and(|(name, _)| remote_type(types, name).is_some_and(|s| s == "smb"))
+}
+fn name_direction(source_smb: bool, destination_smb: bool, destination_local: bool) -> Option<SmbNames> {
+    match (source_smb, destination_smb) {
+        (false, true) => Some(SmbNames::ToServer),
+        (true, false) if destination_local => Some(SmbNames::FromServer),
+        _ => None,
+    }
+}
+pub fn request_name_direction(
+    req: &TransferRequest,
+    types: &BTreeMap<String, String>,
+) -> Option<SmbNames> {
+    if !raw_platform() {
+        return None;
+    }
+    let smb = |e: &crate::models::Endpoint| {
+        e.remote
+            .as_ref()
+            .and_then(|n| remote_type(types, n))
+            .is_some_and(|k| k == "smb")
+    };
+    name_direction(
+        smb(&req.source),
+        smb(&req.destination),
+        req.destination.remote.is_none(),
+    )
+}
+/// rclone gained `--name-transform` in v1.70. An unreadable version is treated as current
+/// so that the protection is not silently dropped.
+pub fn name_transform_supported(version: Option<&str>) -> bool {
+    let Some(text) = version else { return true };
+    let Some(rest) = text.split('v').nth(1) else {
+        return true;
+    };
+    let mut parts = rest.split(|c: char| !c.is_ascii_digit());
+    match (
+        parts.next().and_then(|s| s.parse::<u32>().ok()),
+        parts.next().and_then(|s| s.parse::<u32>().ok()),
+    ) {
+        (Some(major), Some(minor)) => (major, minor) >= (1, 70),
+        _ => true,
+    }
+}
+pub fn name_transform_rules(direction: SmbNames) -> Vec<String> {
+    let mut rules = Vec::with_capacity(10);
+    for (plain, stored) in SMB_NAME_MAP {
+        rules.push(match (direction, plain) {
+            // ':' separates the two halves of a replace rule, so the colon needs a regex rule.
+            (SmbNames::ToServer, ':') => format!("all,regex=:/{stored}"),
+            (SmbNames::FromServer, ':') => format!("all,regex={stored}/:"),
+            (SmbNames::ToServer, _) => format!("all,replace={plain}:{stored}"),
+            (SmbNames::FromServer, _) => format!("all,replace={stored}:{plain}"),
+        });
+    }
+    match direction {
+        SmbNames::ToServer => {
+            rules.push(format!("all,regex= $/{SMB_TRAILING_SPACE}"));
+            rules.push(format!("all,regex=\\.$/{SMB_TRAILING_PERIOD}"));
+        }
+        SmbNames::FromServer => {
+            rules.push(format!("all,regex={SMB_TRAILING_SPACE}$/ "));
+            rules.push(format!("all,regex={SMB_TRAILING_PERIOD}$/."));
+        }
+    }
+    rules
+}
+/// Adds the name rules to a copy, sync or move command whose endpoints call for them.
+pub fn smb_name_arguments(
+    args: Vec<String>,
+    types: &BTreeMap<String, String>,
+    version: Option<&str>,
+) -> Vec<String> {
+    smb_name_arguments_for(args, types, version, raw_platform())
+}
+fn smb_name_arguments_for(
+    mut args: Vec<String>,
+    types: &BTreeMap<String, String>,
+    version: Option<&str>,
+    raw: bool,
+) -> Vec<String> {
+    if !raw
+        || !name_transform_supported(version)
+        || !matches!(args.first().map(String::as_str), Some("copy" | "sync" | "move"))
+    {
+        return args;
+    }
+    let Some(boundary) = args.iter().position(|a| a == "--") else {
+        return args;
+    };
+    let [source, destination] = &args[boundary + 1..] else {
+        return args;
+    };
+    if args[..boundary]
+        .iter()
+        .any(|a| a.split('=').next() == Some(NAME_TRANSFORM))
+    {
+        return args;
+    }
+    let Some(direction) = name_direction(
+        target_is_smb(source, types),
+        target_is_smb(destination, types),
+        destination.starts_with('/'),
+    ) else {
+        return args;
+    };
+    let flags = name_transform_rules(direction)
+        .into_iter()
+        .map(|rule| format!("{NAME_TRANSFORM}={rule}"));
+    args.splice(boundary..boundary, flags);
+    args
+}
+fn name_segment(segment: &str, direction: SmbNames) -> String {
+    match direction {
+        SmbNames::ToServer => {
+            let mut out: String = segment
+                .chars()
+                .map(|c| {
+                    SMB_NAME_MAP
+                        .iter()
+                        .find(|(plain, _)| *plain == c)
+                        .map_or(c, |(_, stored)| *stored)
+                })
+                .collect();
+            if out.ends_with(' ') {
+                out.pop();
+                out.push(SMB_TRAILING_SPACE);
+            }
+            if out.ends_with('.') {
+                out.pop();
+                out.push(SMB_TRAILING_PERIOD);
+            }
+            out
+        }
+        SmbNames::FromServer => {
+            let mut out: String = segment
+                .chars()
+                .map(|c| {
+                    SMB_NAME_MAP
+                        .iter()
+                        .find(|(_, stored)| *stored == c)
+                        .map_or(c, |(plain, _)| *plain)
+                })
+                .collect();
+            if out.ends_with(SMB_TRAILING_SPACE) {
+                out.pop();
+                out.push(' ');
+            }
+            if out.ends_with(SMB_TRAILING_PERIOD) {
+                out.pop();
+                out.push('.');
+            }
+            out
+        }
+    }
+}
+/// Spells a relative path the way the other side of the transfer stores it.
+pub fn name_path(path: &str, direction: SmbNames) -> String {
+    path.split('/')
+        .map(|segment| name_segment(segment, direction))
+        .collect::<Vec<_>>()
+        .join("/")
+}
+/// One glob spelling that matches both sides of the transfer. Combining literal
+/// characters in a class also preserves negated classes: two separate exclusion
+/// rules would take their union and could exclude a file on only one side.
+fn rule_spelling(rule: &str, direction: SmbNames) -> String {
+    let Some((sign, pattern)) = rule.split_once(' ') else { return rule.to_owned() };
+    if pattern.contains("{{") { return rule.to_owned() }
+    let segments = pattern.split('/').map(|segment| {
+        let mut out = String::new();
+        let mut chars = segment.chars().peekable();
+        let pairs = |trailing: bool| {
+            let mut map = SMB_NAME_MAP.to_vec();
+            if trailing { map.extend([(' ', SMB_TRAILING_SPACE), ('.', SMB_TRAILING_PERIOD)]); }
+            if direction == SmbNames::FromServer {
+                for pair in &mut map { *pair = (pair.1, pair.0); }
+            }
+            map
+        };
+        let class_char = |c: char| if c == '\\' { "\\\\".to_owned() } else { c.to_string() };
+        while let Some(c) = chars.next() {
+            if c == '[' {
+                let mut lookahead = chars.clone();
+                let mut class = Vec::new();
+                let mut closed = false;
+                for literal in lookahead.by_ref() {
+                    if literal == ']' { closed = true; break; }
+                    class.push(literal);
+                }
+                if closed && !class.is_empty() {
+                    let contains = |c: char| class.contains(&c) || class.windows(3)
+                        .any(|r| r[1] == '-' && r[0] <= c && c <= r[2]);
+                    let additions: String = pairs(lookahead.peek().is_none()).iter()
+                        .filter(|(from, to)| contains(*from) && !contains(*to))
+                        .map(|(_, to)| class_char(*to)).collect();
+                    if !additions.is_empty() {
+                        let mut prefix = usize::from(matches!(class.first(), Some('!' | '^')));
+                        if class.get(prefix) == Some(&'-') { prefix += 1; }
+                        out.push('[');
+                        out.extend(&class[..prefix]);
+                        out.push_str(&additions);
+                        out.extend(&class[prefix..]);
+                        out.push(']');
+                    } else {
+                        out.push('[');
+                        out.extend(&class);
+                        out.push(']');
+                    }
+                    for _ in 0..=class.len() { chars.next(); }
+                    continue;
+                }
+            }
+            let escaped = c == '\\';
+            let literal = if escaped {
+                match chars.next() { Some(c) => c, None => { out.push(c); continue; } }
+            } else { c };
+            let mapping = pairs(chars.peek().is_none()).into_iter()
+                .find(|(from, _)| *from == literal && (escaped || !matches!(literal, '?' | '*')));
+            if let Some((from, to)) = mapping {
+                out.push('[');
+                out.push_str(&class_char(from));
+                out.push_str(&class_char(to));
+                out.push(']');
+            } else {
+                if escaped { out.push('\\'); }
+                out.push(literal);
+            }
+        }
+        out
+    });
+    format!("{sign} {}", segments.collect::<Vec<_>>().join("/"))
+}
 pub fn annotate_mounted_locations(locations: &mut [serde_json::Value], darwin: bool) {
     for item in locations {
         if item["group"] == "network" {
@@ -151,19 +412,27 @@ pub fn smb_filter_rules(
     req: &TransferRequest,
     types: &BTreeMap<String, String>,
 ) -> Vec<String> {
-    if !cfg!(target_os = "macos") || !mixed_smb(req, types) {
+    // rclone filters both sides before transforming names. A single combined glob
+    // keeps source and destination membership equal, including negated classes.
+    let direction = request_name_direction(req, types);
+    let normal_forms = cfg!(target_os = "macos") && mixed_smb(req, types);
+    if direction.is_none() && !normal_forms {
         return rules;
     }
-    let mut out = vec![];
+    let mut out: Vec<String> = vec![];
     for s in rules {
-        let c: String = s.nfc().collect();
-        let d: String = s.nfd().collect();
-        out.push(s.clone());
-        if c != s {
-            out.push(c.clone());
-        }
-        if d != s && d != c {
-            out.push(d);
+        let spellings = vec![direction.map_or_else(|| s.clone(), |direction| rule_spelling(&s, direction))];
+        for spelling in spellings {
+            let mut forms = vec![spelling.clone()];
+            if normal_forms {
+                forms.push(spelling.nfc().collect());
+                forms.push(spelling.nfd().collect());
+            }
+            for form in forms {
+                if !out.contains(&form) {
+                    out.push(form);
+                }
+            }
         }
     }
     out
@@ -846,5 +1115,121 @@ mod canonical_smb_tests {
         let result = smb_arguments_for(original.clone(), &types, true);
         assert!(result.iter().any(|arg| arg == SMB_ENCODING));
         assert_eq!(&result[result.len() - 2..], &original[original.len() - 2..]);
+    }
+}
+
+#[cfg(test)]
+mod smb_name_tests {
+    use super::*;
+    fn types() -> BTreeMap<String, String> {
+        BTreeMap::from([
+            ("nas".to_owned(), "smb".to_owned()),
+            ("cloud".to_owned(), "drive".to_owned()),
+        ])
+    }
+    fn command(mode: &str, source: &str, destination: &str) -> Vec<String> {
+        [mode, "--retries=3", "--", source, destination]
+            .map(str::to_owned)
+            .to_vec()
+    }
+    fn rules(args: &[String]) -> Vec<&str> {
+        args.iter()
+            .filter_map(|a| a.strip_prefix("--name-transform="))
+            .collect()
+    }
+    #[test]
+    fn uploads_to_direct_smb_store_the_macos_stand_ins() {
+        let args = smb_name_arguments_for(
+            command("sync", "/Users/x/photos", "nas:share/photos"),
+            &types(),
+            Some("rclone v1.76.0"),
+            true,
+        );
+        assert_eq!(
+            rules(&args),
+            [
+                "all,replace=\":\u{f020}",
+                "all,replace=*:\u{f021}",
+                "all,regex=:/\u{f022}",
+                "all,replace=<:\u{f023}",
+                "all,replace=>:\u{f024}",
+                "all,replace=?:\u{f025}",
+                "all,replace=\\:\u{f026}",
+                "all,replace=|:\u{f027}",
+                "all,regex= $/\u{f028}",
+                "all,regex=\\.$/\u{f029}",
+            ]
+        );
+        assert_eq!(&args[args.len() - 3..], ["--", "/Users/x/photos", "nas:share/photos"]);
+        let cloud = smb_name_arguments_for(
+            command("copy", "cloud:photos", "nas:share/photos"),
+            &types(),
+            None,
+            true,
+        );
+        assert_eq!(rules(&cloud).len(), 10);
+    }
+    #[test]
+    fn downloads_from_direct_smb_restore_the_original_characters() {
+        let args = smb_name_arguments_for(
+            command("move", "nas:share/photos", "/Users/x/photos"),
+            &types(),
+            Some("rclone v1.70.0"),
+            true,
+        );
+        let found = rules(&args);
+        assert_eq!(found.len(), 10);
+        assert_eq!(found[5], "all,replace=\u{f025}:?");
+        assert_eq!(found[2], "all,regex=\u{f022}/:");
+        assert_eq!(found[8], "all,regex=\u{f028}$/ ");
+        assert_eq!(found[9], "all,regex=\u{f029}$/.");
+    }
+    #[test]
+    fn other_commands_endpoints_platforms_and_old_rclone_are_left_alone() {
+        let t = types();
+        for (args, version, raw) in [
+            (command("sync", "/a", "/b"), Some("rclone v1.76.0"), true),
+            (command("sync", "nas:a", "nas:b"), Some("rclone v1.76.0"), true),
+            (command("sync", "nas:a", "cloud:b"), Some("rclone v1.76.0"), true),
+            (command("sync", "/a", "cloud:b"), Some("rclone v1.76.0"), true),
+            (command("lsjson", "/a", "nas:b"), Some("rclone v1.76.0"), true),
+            (command("sync", "/a", "nas:b"), Some("rclone v1.69.3"), true),
+            (command("sync", "/a", "nas:b"), Some("rclone v1.76.0"), false),
+        ] {
+            assert_eq!(smb_name_arguments_for(args.clone(), &t, version, raw), args);
+        }
+        let mut own = command("sync", "/a", "nas:b");
+        own.insert(1, "--name-transform=all,nfc".into());
+        assert_eq!(
+            smb_name_arguments_for(own.clone(), &t, Some("rclone v1.76.0"), true),
+            own
+        );
+    }
+    #[test]
+    fn version_check_reads_major_and_minor() {
+        assert!(name_transform_supported(Some("rclone v1.70.0")));
+        assert!(name_transform_supported(Some("rclone v1.76.0-beta.1")));
+        assert!(name_transform_supported(Some("rclone v2.0.0")));
+        assert!(!name_transform_supported(Some("rclone v1.69.3")));
+        assert!(name_transform_supported(Some("")));
+        assert!(name_transform_supported(None));
+    }
+    #[test]
+    fn paths_and_rules_convert_per_segment_and_round_trip() {
+        let plain = "dir./a?b /x:y*.txt.";
+        let stored = name_path(plain, SmbNames::ToServer);
+        assert_eq!(stored, "dir\u{f029}/a\u{f025}b\u{f028}/x\u{f022}y\u{f021}.txt\u{f029}");
+        assert_eq!(name_path(&stored, SmbNames::FromServer), plain);
+        assert_eq!(name_path("two..", SmbNames::ToServer), "two.\u{f029}");
+        assert_eq!(name_path("a.b c", SmbNames::ToServer), "a.b c");
+        // Selection rules are escaped by models::escape_filter before they reach here.
+        let rule = "+ /q\\?[ ]x\\*/end[ ]/dot./**";
+        let server = rule_spelling(rule, SmbNames::ToServer);
+        assert_eq!(server, "+ /q[?\u{f025}][ ]x[*\u{f021}]/end[\u{f028} ]/dot[.\u{f029}]/**");
+        assert_eq!(rule_spelling(&server, SmbNames::FromServer), server);
+        assert_eq!(rule_spelling("- *.tmp", SmbNames::ToServer), "- *.tmp");
+        assert_eq!(rule_spelling("- ._*", SmbNames::ToServer), "- ._*");
+        assert_eq!(rule_spelling("- **", SmbNames::ToServer), "- **");
+        assert_eq!(rule_spelling("- {{a:b}}", SmbNames::ToServer), "- {{a:b}}");
     }
 }

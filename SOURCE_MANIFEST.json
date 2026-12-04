@@ -1,15 +1,15 @@
 {
-  "version": "0.12.2",
-  "file_count_excluding_manifest": 376,
-  "total_bytes_excluding_manifest": 17491083,
+  "version": "0.12.3",
+  "file_count_excluding_manifest": 378,
+  "total_bytes_excluding_manifest": 17514536,
   "files": {
     ".github/workflows/mac-local-recovery.yml": {
       "bytes": 1856,
       "sha256": "363fad0de80a365145b276eed488ae8bb1652d0006a61fabd8eaaddc87459c95"
     },
     ".github/workflows/macos.yml": {
-      "bytes": 25199,
-      "sha256": "a8f24cbb104c8ff5b8dd9681b918d6d6b349491fea8c3412fa64ed4459ed60e9"
+      "bytes": 25209,
+      "sha256": "01588b99ee126f860986d60c53677a98c11daa4add39ab91937e5a4562a52aa8"
     },
     ".gitignore": {
       "bytes": 278,
@@ -25,19 +25,19 @@
     },
     "Compat/cli/package-lock.json": {
       "bytes": 7035,
-      "sha256": "41d7ae3d8362ca8bc0fe244400b327163a4cc92892080e54fdb15f78fd9d7b1f"
+      "sha256": "7111cfafc647503096229b3100a1ae5dd6f062d5416c37f2f83243c5d62ab95a"
     },
     "Compat/cli/package.json": {
       "bytes": 144,
-      "sha256": "f287e06b88da9dfa81328d361a5bd7b122c5d21420f0eb7b54ad1251d0652557"
+      "sha256": "58ede9f3533020546c9551c692df9b606421cab3c9202aae1436abba4d071385"
     },
     "Compat/desktop/Cargo.lock": {
       "bytes": 118277,
-      "sha256": "6944dd3262dbb892a659cf759c2a172ee6b95d1fafeb318eb855eecc623a4a76"
+      "sha256": "f30d05777adb98b8f5d8bea5e87bf879c3ae7d4ea0229d36c40eeb0f1a7fb55d"
     },
     "Compat/desktop/Cargo.toml": {
       "bytes": 666,
-      "sha256": "72333250c34ae5ad3097762ce93f86d45d0d64bcaec49b8a763da225747e8f39"
+      "sha256": "dbe6193855385b078d924ad0d4a7e62542422f4aa4bf0858b739118dc22e4e6a"
     },
     "Compat/desktop/build.rs": {
       "bytes": 39,
@@ -61,7 +61,7 @@
     },
     "Compat/desktop/tauri.conf.json": {
       "bytes": 1922,
-      "sha256": "5c7a45fd3ad7cfb356279968813effa92a84e70f5ddfee76f52ab956d6cbc726"
+      "sha256": "8e49a71c709fcddd2dfa63b973c96f0eaceb51ec8d27262ae30371582a3f2c6b"
     },
     "Compat/desktop/tauri.windows.conf.json": {
       "bytes": 252,
@@ -181,7 +181,7 @@
     },
     "Resources/Info.plist": {
       "bytes": 1367,
-      "sha256": "a28bf3770b2a3dbb8af37ab537294a94679fa7dfd4229b1f1f7eedf5095f262f"
+      "sha256": "d2c22394fa7798375d64bbbb9c14dc9ffcc44b7d783410723d7b54bfdaa8a49d"
     },
     "Resources/Web/THIRD_PARTY_NOTICES.txt": {
       "bytes": 6526,
@@ -189,7 +189,7 @@
     },
     "Resources/Web/app.js": {
       "bytes": 795346,
-      "sha256": "aabd2e5d3be51355650df344a60b73d3ef31ddec1202eae1965cd87888eb2910"
+      "sha256": "a869ba16250d168d09560db6748111842159468208da27de61f751ff0712a534"
     },
     "Resources/Web/appearance-bootstrap.js": {
       "bytes": 499,
@@ -257,7 +257,7 @@
     },
     "Scripts/common-mac.sh": {
       "bytes": 7038,
-      "sha256": "f0cbf60547b061504c3debe60b7ed8dfd5d094811701b9e668767423713d78e1"
+      "sha256": "3aea824fc1957cc4c4571b1f3636d168ec7fa09d362365cb3a61670d67afcfbe"
     },
     "Scripts/generate-foundation-cluster-data.py": {
       "bytes": 3827,
@@ -352,8 +352,8 @@
       "sha256": "5b6a8167023d9dd5f9ad30c2ca8f527e22cf86bf1a22a4b0d05d616cb4dddf6d"
     },
     "Scripts/windows/prepare-baseline.py": {
-      "bytes": 13558,
-      "sha256": "e2cae728a66450409c494ead5ec0864743d4d73559f63e6649d3d68bebcfb5f5"
+      "bytes": 13756,
+      "sha256": "ceed8c99855981528dcf523b65216a60c91b25df4e3f2ecad0b3831837f2629c"
     },
     "Scripts/windows/probe-filesystem.py": {
       "bytes": 42538,
@@ -377,11 +377,11 @@
     },
     "Scripts/windows/verify-candidate.py": {
       "bytes": 24990,
-      "sha256": "bdd5f9ad0a28c24f4d418e4cb1f3746d7e1e345b1a4b7c0fa2ef311bcc2d33c6"
+      "sha256": "fedebffeb3ae21068348391db1b8774209b2f51f7c407795c32cdbaba811fbf4"
     },
     "Scripts/windows/verify-installation.py": {
-      "bytes": 38829,
-      "sha256": "cdc3110c07fb8e07687589a40d4194ba2706d22d2dbc9bcf271add8a10cff335"
+      "bytes": 38849,
+      "sha256": "706a799b522ba4558d651931bf383bc7263cc0330c8cfa6d5a620a89f9874067"
     },
     "Scripts/windows/verify-rust-regressions.py": {
       "bytes": 10327,
@@ -425,11 +425,11 @@
     },
     "Sources/Rust/Cargo.lock": {
       "bytes": 31152,
-      "sha256": "8964f5d4042d98fec40fa962a1a80f86ce48812c5d88b95522a2ed3c6f01cb85"
+      "sha256": "b215f1d37d8496d8132c4822236354bba080ce62f062dac4210f7a4c1cc6abb0"
     },
     "Sources/Rust/Cargo.toml": {
       "bytes": 1377,
-      "sha256": "3ba17a792f2c529231db1e1b810de117a22a93e3fb7d71e1da7110552956f621"
+      "sha256": "605a028107f4f8ea11f96562d58e9c9c1526ede921b4fb773a8f0d84f0e1e0dc"
     },
     "Sources/Rust/src/accounts.rs": {
       "bytes": 62757,
@@ -440,8 +440,8 @@
       "sha256": "ae835d2db447da07b448f8c8eca79abaf921b6da1f74e07a6cca6409077d3663"
     },
     "Sources/Rust/src/engine.rs": {
-      "bytes": 146551,
-      "sha256": "fe431744e65463a9620c742db786c2f460a77d9d6280a09c85e3a0f1f08a7586"
+      "bytes": 148344,
+      "sha256": "1f7badf97b9e05296871ba789362114258610ad0acc997334a021a46c262cd75"
     },
     "Sources/Rust/src/history.rs": {
       "bytes": 5016,
@@ -452,8 +452,8 @@
       "sha256": "49c303db490fc9b445f1d4a63deb20c902314652b33b8b087ab81632aba8cad2"
     },
     "Sources/Rust/src/local.rs": {
-      "bytes": 30906,
-      "sha256": "d064d5db3d7338fee6bf1ed8a3722849e4d4cec1f8595e903df7b775eaf3dccb"
+      "bytes": 46306,
+      "sha256": "2d7a1098f6e9363a9374ef3bbcdf2675638ccf13b4a637aad267c69f151900c1"
     },
     "Sources/Rust/src/logging.rs": {
       "bytes": 6745,
@@ -650,6 +650,10 @@
     "Sources/Rust/tests/services.rs": {
       "bytes": 57146,
       "sha256": "26224119eb3936c689e587312adf90ef6ae332c855e27883a94769cf65dff4a2"
+    },
+    "Sources/Rust/tests/smb_filter_regression.rs": {
+      "bytes": 4624,
+      "sha256": "7c4bd41d70ddb05d2ef4fa13b8b7bb9a6f1f37cd0f150ffdaef08e8286a07d1b"
     },
     "Sources/Rust/tests/support/core_fixture.rs": {
       "bytes": 3645,
@@ -865,11 +869,11 @@
     },
     "WebSource/package-lock.json": {
       "bytes": 41961,
-      "sha256": "dfec5b9769e62136b9c62b23b88e01fcd0fd4f6276636c53103bcd78419fe34b"
+      "sha256": "2e600dd1f701546f380e15532cc4e04a4aa2a4432d4326a4732acbda6c0b3c47"
     },
     "WebSource/package.json": {
       "bytes": 499,
-      "sha256": "02d0b5dc7cbc007e685601c844853fa221129b352c5e9006b18fb6356d985ea7"
+      "sha256": "27858ecab743b83d2bce70e084c185fb2d8de2e14a7504cb7b4c5e07713c22be"
     },
     "WebSource/renderer/AccountSetup.tsx": {
       "bytes": 27421,
@@ -877,7 +881,7 @@
     },
     "WebSource/renderer/App.tsx": {
       "bytes": 50716,
-      "sha256": "b92a068dcac1d068d709c1f85b7e5dd644ba400f31f7180edd47e77ac46f4844"
+      "sha256": "adbfba21cc06eab0db37c9e1b3952b41c68367f2888fd73188a57fcbc6315b31"
     },
     "WebSource/renderer/ApplicationMenu.tsx": {
       "bytes": 4266,
@@ -1252,8 +1256,8 @@
       "sha256": "aaff9468d7d74a4116db31c218666374d15f43af66d981082cd2e69990bd9bfe"
     },
     "docs/CHANGELOG.zh-TW.md": {
-      "bytes": 8557,
-      "sha256": "98f632e4c5922c885b55a970a3c72325b452cf5ddbc4eabf5f4bec3656543867"
+      "bytes": 9267,
+      "sha256": "ca177ef4f8e9f049dcb50d883648979ccb96577b766fb57639857f28a33f2319"
     },
     "docs/DEBUG_0.9.5.zh-TW.md": {
       "bytes": 2816,
@@ -1322,6 +1326,10 @@
     "docs/RELEASE_0.12.2.md": {
       "bytes": 57,
       "sha256": "5133131f6d7adc80ed354dfe1f401f5d4868a50a8e22d8b910d177413654e9c3"
+    },
+    "docs/RELEASE_0.12.3.md": {
+      "bytes": 698,
+      "sha256": "f6ada2d9efdcab47ed3b076fe7df796d66cfa753212c3c537e0a9c11517ab19b"
     },
     "docs/RELEASE_0.4.0.md": {
       "bytes": 1902,

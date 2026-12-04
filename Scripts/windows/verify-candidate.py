@@ -314,7 +314,7 @@ def main():
         report["scope"] = ["Windows part of the unified desktop release, including scoped directory listing cancellation",
                            "Fresh Windows verification runner has no Swift setup; installed child PATH contains system directories only",
                            "Local filesystem and synthetic rclone alias remotes; no real cloud credentials or user data",
-                           "Upgrade uses a published Windows stable baseline through 0.11.0 or the historical 0.9.0-r1 prerelease, pinned by asset ID and SHA-256, and verifies preserved saved state",
+                           "Upgrade uses a published Windows stable baseline through 0.12.2 or the historical 0.9.0-r1 prerelease, pinned by asset ID and SHA-256, and verifies preserved saved state",
                            "NSIS downgrade check temporarily raises only the owned registry DisplayVersion to the next patch version",
                            "Publication requires successful Web, Mac, Linux and every Windows upgrade matrix job from this same source commit"]
         report["passed"] = True

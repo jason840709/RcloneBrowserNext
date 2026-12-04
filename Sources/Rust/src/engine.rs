@@ -1148,6 +1148,10 @@ impl Engine {
         let types = self.lock()?.types.clone();
         let (args, warnings) =
             local::preview_arguments(request, &types, settings["retryScope"] == "failed")?;
+        let version = self.lock()?.environment["version"]
+            .as_str()
+            .map(str::to_owned);
+        let args = local::smb_name_arguments(args, &types, version.as_deref());
         let context = self.context(&args)?;
         let mut command = vec![context.binary.to_string_lossy().into_owned()];
         command.extend(context.arguments);
@@ -1658,8 +1662,22 @@ impl Engine {
             let mut entries = self.list_raw(&request.source, flags.clone(), Some(cancel), false)?;
             selection_listing_limit(entries.len())?;
             if request.mode == "sync" {
-                let destination = self.list_raw(&request.destination, flags, Some(cancel), true)?;
+                let mut destination =
+                    self.list_raw(&request.destination, flags, Some(cancel), true)?;
                 selection_listing_limit(destination.len())?;
+                // The destination may store stand-in characters; compare it with the
+                // selection in the source's spelling.
+                if let Some(direction) = local::request_name_direction(request, &types) {
+                    let back = match direction {
+                        local::SmbNames::ToServer => local::SmbNames::FromServer,
+                        local::SmbNames::FromServer => local::SmbNames::ToServer,
+                    };
+                    for entry in &mut destination {
+                        if let Some(path) = entry["Path"].as_str() {
+                            entry["Path"] = json!(local::name_path(path, back));
+                        }
+                    }
+                }
                 entries.extend(destination);
             }
             rules = models::exact_filter_rules(request, &entries)?;
@@ -1717,7 +1735,17 @@ impl Engine {
             if let Some(i) = original.iter().position(|s| s == "--") {
                 original.insert(i, "--combined=-".into());
             }
-            original = local::smb_arguments(original, &self.lock()?.types);
+            let (types, rclone_version) = {
+                let state = self.lock()?;
+                (
+                    state.types.clone(),
+                    state.environment["version"].as_str().map(str::to_owned),
+                )
+            };
+            original = local::smb_arguments(original, &types);
+            original = local::smb_name_arguments(original, &types, rclone_version.as_deref());
+            let outdated_names = local::request_name_direction(&request, &types).is_some()
+                && !local::name_transform_supported(rclone_version.as_deref());
             let settings = self.settings()?;
             let full = settings["retryScope"] == "full";
             let scope = if full { "full" } else { "failed" };
@@ -1758,6 +1786,9 @@ impl Engine {
                 )?;
             if let Some(message) = local::precision_message(&request) {
                 self.app_log(id, &log, &message)?;
+            }
+            if outdated_names {
+                self.app_log(id, &log, "目前的 rclone 早於 v1.70，無法替 SMB 直連轉換 NAS 存不下的檔名字元（結尾的空格或句點，以及 \" * : < > ? \\ |）；含這些字元的項目可能傳輸失敗或在下次同步時被重傳。請更新 rclone。")?;
             }
             if copy_policy.is_some() {
                 self.app_log(id,&log,"macOS 本機互傳改用一般串流複製，避免繼承來源檔案的鎖定屬性；暫存檔驗證與完成後改名仍照常執行。")?;
