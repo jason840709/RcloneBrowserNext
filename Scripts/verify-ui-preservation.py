@@ -26,6 +26,10 @@ def main():
                 if path.is_symlink():
                     raise RuntimeError(f'Unexpected UI source symlink: {path}')
                 data = path.read_bytes()
+                # This historical test comment was normalized when 0.12.2 shipped.
+                # Keep that exact comment canonical across subsequent version bumps.
+                if path.relative_to(ROOT).as_posix() == 'WebSource/tests/revision0122-page-switch.spec.ts':
+                    data = data.replace(b'// 0.12.2: returning to Files', b'// @VERSION@: returning to Files', 1)
                 if path.suffix in ('.tsx', '.ts', '.js', '.json'):
                     data = data.replace(version, b'@VERSION@')
                 actual[path.relative_to(ROOT).as_posix()] = hashlib.sha256(data).hexdigest()

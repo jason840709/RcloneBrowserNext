@@ -1,7 +1,7 @@
 {
   "version": "0.12.3",
   "file_count_excluding_manifest": 378,
-  "total_bytes_excluding_manifest": 17514694,
+  "total_bytes_excluding_manifest": 17515084,
   "files": {
     ".github/workflows/mac-local-recovery.yml": {
       "bytes": 1856,
@@ -320,8 +320,8 @@
       "sha256": "51130f21f0958aba00c839967faab937df28d32e0066307790276e769f46464f"
     },
     "Scripts/verify-ui-preservation.py": {
-      "bytes": 2572,
-      "sha256": "df53bbe9f4fac92a49422b877280a13722c8453de7471f84a5f88f80be8459be"
+      "bytes": 2962,
+      "sha256": "66975ec7c35a404393c78bb6c0411eb10d5e0f771bce3e47c68c2af885ed3deb"
     },
     "Scripts/verify-version.py": {
       "bytes": 4779,
