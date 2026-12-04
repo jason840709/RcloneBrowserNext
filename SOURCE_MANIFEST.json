@@ -1,7 +1,7 @@
 {
   "version": "0.12.3",
   "file_count_excluding_manifest": 378,
-  "total_bytes_excluding_manifest": 17514540,
+  "total_bytes_excluding_manifest": 17514694,
   "files": {
     ".github/workflows/mac-local-recovery.yml": {
       "bytes": 1856,
@@ -652,8 +652,8 @@
       "sha256": "26224119eb3936c689e587312adf90ef6ae332c855e27883a94769cf65dff4a2"
     },
     "Sources/Rust/tests/smb_filter_regression.rs": {
-      "bytes": 4624,
-      "sha256": "7c4bd41d70ddb05d2ef4fa13b8b7bb9a6f1f37cd0f150ffdaef08e8286a07d1b"
+      "bytes": 4778,
+      "sha256": "1946abb42f218032b4a2e7f038f1135f0681dd30321bb75047857f3c39334266"
     },
     "Sources/Rust/tests/support/core_fixture.rs": {
       "bytes": 3645,

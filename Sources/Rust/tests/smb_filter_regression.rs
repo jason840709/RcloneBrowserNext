@@ -1,4 +1,6 @@
-//! SMB spelling filters exercised through real rclone; all data stay on local APFS.
+//! SMB spelling filters exercised through real rclone on the supported Unix platforms.
+// Windows cannot create these source names and intentionally retains its existing name policy.
+#![cfg(any(target_os = "macos", target_os = "linux"))]
 use rbn_core::{local, models::TransferRequest};
 use serde_json::json;
 use std::{collections::BTreeMap, fs, path::PathBuf, process::Command};
