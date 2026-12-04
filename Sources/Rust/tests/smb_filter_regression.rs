@@ -53,7 +53,7 @@ fn character_class_includes_reach_stable_sync_without_deleting_other_files() {
 #[test]
 fn negated_classes_have_identical_membership_on_both_sides() {
     for include in [false,true] { for delete in [false,true] {
-        exercise_direction("q[!?].txt","q?.txt","q\u{f025}.txt",include,delete,false,false);
+        exercise_direction("q[^?].txt","q?.txt","q\u{f025}.txt",include,delete,false,false);
     }}
 }
 #[test]
