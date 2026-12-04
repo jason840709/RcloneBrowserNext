@@ -22,12 +22,12 @@ def job(name):
 
 
 class WorkflowOracleGateTests(unittest.TestCase):
-    def test_original_seventeen_baselines_and_server2025_are_retained(self):
+    def test_all_eighteen_baselines_and_server2025_are_retained(self):
         original = job("windows-verify")
         values = ast.literal_eval(re.search(r"(?m)^        baseline: (\[.*\])$", original)[1])
         self.assertEqual(values, ["0.7.0", "0.8.0", "0.8.1", "0.9.0", "0.9.0-r1", "0.9.1", "0.9.2",
                                   "0.9.3", "0.9.4", "0.9.5", "0.9.6", "0.10.1", "0.10.2", "0.10.3",
-                                  "0.10.4", "0.10.6", "0.11.0"])
+                                  "0.10.4", "0.10.6", "0.11.0", "0.12.2"])
         self.assertIn("    runs-on: windows-2025\n", original)
         self.assertIn("      fail-fast: false\n", original)
 
